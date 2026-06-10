@@ -107,7 +107,16 @@ V2BOARD_HTTP_PORT=8080
 
 See `docker/.env.docker.example` for the compose-level defaults.
 
-### 5. Reinstall from scratch
+### 5. Published container images
+
+GitHub Actions publishes public images to GHCR from the `main` branch:
+
+- `ghcr.io/youshi01/v2board2026-app:latest`
+- `ghcr.io/youshi01/v2board2026-nginx:latest`
+
+Each successful `main` build also publishes a commit-specific `sha-...` tag.
+
+### 6. Reinstall from scratch
 
 Because installation imports `database/install.sql` directly, a clean reinstall should use fresh Docker volumes.
 
