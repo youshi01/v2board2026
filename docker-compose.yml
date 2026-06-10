@@ -1,10 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: app
-    image: v2board-app:local
+    image: ${V2BOARD_APP_IMAGE:-ghcr.io/youshi01/v2board2026-app:latest}
     restart: unless-stopped
     command: ["php-fpm", "-F"]
     depends_on:
@@ -16,7 +12,7 @@ services:
       - v2board_runtime:/runtime
 
   queue:
-    image: v2board-app:local
+    image: ${V2BOARD_APP_IMAGE:-ghcr.io/youshi01/v2board2026-app:latest}
     restart: unless-stopped
     command: ["horizon"]
     depends_on:
@@ -30,7 +26,7 @@ services:
       - v2board_runtime:/runtime
 
   scheduler:
-    image: v2board-app:local
+    image: ${V2BOARD_APP_IMAGE:-ghcr.io/youshi01/v2board2026-app:latest}
     restart: unless-stopped
     command: ["scheduler"]
     depends_on:
@@ -44,11 +40,7 @@ services:
       - v2board_runtime:/runtime
 
   nginx:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: nginx
-    image: v2board-nginx:local
+    image: ${V2BOARD_NGINX_IMAGE:-ghcr.io/youshi01/v2board2026-nginx:latest}
     restart: unless-stopped
     depends_on:
       app:
@@ -59,7 +51,7 @@ services:
       - v2board_runtime:/runtime:ro
 
   installer:
-    image: v2board-app:local
+    image: ${V2BOARD_APP_IMAGE:-ghcr.io/youshi01/v2board2026-app:latest}
     profiles: ["tools"]
     command: ["install"]
     depends_on:

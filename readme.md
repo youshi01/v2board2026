@@ -57,13 +57,24 @@ This repository now includes a Docker-based deployment layout with separate serv
 - MySQL
 - Redis
 
-### 1. Build the images
+`docker-compose.yml` now defaults to the published GHCR images, so you do **not** need to build locally to deploy.
+
+### 1. One-click pull
 
 ```bash
-docker compose build
+docker compose pull
 ```
 
-### 2. Start MySQL and Redis first
+Published images:
+
+- `ghcr.io/youshi01/v2board2026-app:latest`
+- `ghcr.io/youshi01/v2board2026-nginx:latest`
+
+Each successful `main` build also publishes a commit-specific `sha-...` tag.
+
+### 2. First deployment
+
+Start MySQL and Redis first:
 
 ```bash
 docker compose up -d mysql redis
@@ -77,13 +88,29 @@ Default database credentials used by `docker-compose.yml` are:
 - `DB_USERNAME=v2board`
 - `DB_PASSWORD=v2board`
 
-### 3. Run the installer once
+Run the installer once:
 
 ```bash
 docker compose --profile tools run --rm installer
 ```
 
 The installer is interactive. It will create `.env`, import `database/install.sql`, and create the initial admin account.
+
+Then start the full stack:
+
+```bash
+docker compose up -d
+```
+
+### 3. One-click update / restart
+
+After the first install, use the following command to pull the latest GHCR images and restart everything:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+### 4. Persistent runtime data
 
 Runtime-generated files are persisted outside the image in the Docker runtime volume, including:
 
@@ -93,28 +120,28 @@ Runtime-generated files are persisted outside the image in the Docker runtime vo
 - `storage/`
 - `bootstrap/cache/`
 
-### 4. Start the full stack
+### 5. Custom image tags or port
+
+The site is exposed on port `8080` by default. You can override the default image tags or port with a compose env file:
 
 ```bash
-docker compose up -d app queue scheduler nginx
+cp docker/.env.docker.example .env.docker
 ```
 
-The site is exposed on port `8080` by default. You can change it with:
+Example values:
 
 ```bash
 V2BOARD_HTTP_PORT=8080
+V2BOARD_APP_IMAGE=ghcr.io/youshi01/v2board2026-app:latest
+V2BOARD_NGINX_IMAGE=ghcr.io/youshi01/v2board2026-nginx:latest
 ```
 
-See `docker/.env.docker.example` for the compose-level defaults.
+Then run compose with that file:
 
-### 5. Published container images
-
-GitHub Actions publishes public images to GHCR from the `main` branch:
-
-- `ghcr.io/youshi01/v2board2026-app:latest`
-- `ghcr.io/youshi01/v2board2026-nginx:latest`
-
-Each successful `main` build also publishes a commit-specific `sha-...` tag.
+```bash
+docker compose --env-file .env.docker pull
+docker compose --env-file .env.docker up -d
+```
 
 ### 6. Reinstall from scratch
 
