@@ -113,6 +113,36 @@ run_install() {
   log "Installer finished. Runtime files were moved into ${RUNTIME_ROOT}."
 }
 
+run_auto_install() {
+  local db_host="${V2BOARD_DB_HOST:-${DB_HOST:-mysql}}"
+  local db_database="${V2BOARD_DB_DATABASE:-${MYSQL_DATABASE:-${DB_DATABASE:-v2board}}}"
+  local db_username="${V2BOARD_DB_USERNAME:-${MYSQL_USER:-${DB_USERNAME:-v2board}}}"
+  local db_password="${V2BOARD_DB_PASSWORD:-${MYSQL_PASSWORD:-${DB_PASSWORD:-v2board}}}"
+  local admin_email="${V2BOARD_ADMIN_EMAIL:-admin@example.com}"
+
+  prepare_runtime
+
+  if [ -f "$RUNTIME_ENV_FILE" ]; then
+    log "Runtime .env already exists. Skipping auto-install."
+    return 0
+  fi
+
+  if [ -e "$APP_ROOT/.env" ]; then
+    fail "App-root .env exists before auto-install. Remove the runtime volume if you want a fresh install."
+  fi
+
+  log "Starting non-interactive installer for ${admin_email}"
+  printf '%s\n%s\n%s\n%s\n%s\n' \
+    "$db_host" \
+    "$db_database" \
+    "$db_username" \
+    "$db_password" \
+    "$admin_email" \
+    | php artisan v2board:install
+  persist_generated_files
+  log "Auto-install finished. Read 'docker compose logs init' to get the generated admin password."
+}
+
 run_scheduler() {
   while true; do
     php artisan schedule:run --verbose --no-interaction || true
@@ -127,6 +157,10 @@ main() {
     install)
       shift || true
       run_install "$@"
+      ;;
+    install:auto)
+      shift || true
+      run_auto_install "$@"
       ;;
     php-fpm)
       shift || true

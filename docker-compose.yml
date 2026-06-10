@@ -1,9 +1,29 @@
 services:
+  init:
+    image: ${V2BOARD_APP_IMAGE:-ghcr.io/youshi01/v2board2026-app:latest}
+    restart: "no"
+    command: ["install:auto"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      V2BOARD_ADMIN_EMAIL: ${V2BOARD_ADMIN_EMAIL:-admin@example.com}
+      V2BOARD_DB_HOST: ${V2BOARD_DB_HOST:-mysql}
+      V2BOARD_DB_DATABASE: ${V2BOARD_DB_DATABASE:-${MYSQL_DATABASE:-v2board}}
+      V2BOARD_DB_USERNAME: ${V2BOARD_DB_USERNAME:-${MYSQL_USER:-v2board}}
+      V2BOARD_DB_PASSWORD: ${V2BOARD_DB_PASSWORD:-${MYSQL_PASSWORD:-v2board}}
+    volumes:
+      - v2board_runtime:/runtime
+
   app:
     image: ${V2BOARD_APP_IMAGE:-ghcr.io/youshi01/v2board2026-app:latest}
     restart: unless-stopped
     command: ["php-fpm", "-F"]
     depends_on:
+      init:
+        condition: service_completed_successfully
       mysql:
         condition: service_healthy
       redis:
@@ -16,6 +36,8 @@ services:
     restart: unless-stopped
     command: ["horizon"]
     depends_on:
+      init:
+        condition: service_completed_successfully
       app:
         condition: service_started
       mysql:
@@ -30,6 +52,8 @@ services:
     restart: unless-stopped
     command: ["scheduler"]
     depends_on:
+      init:
+        condition: service_completed_successfully
       app:
         condition: service_started
       mysql:

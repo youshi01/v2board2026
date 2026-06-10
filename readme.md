@@ -81,13 +81,23 @@ Pull the latest published images:
 docker compose pull
 ```
 
-### 3. First deployment
+### 3. One-click deployment
 
-#### Step 1: start the database and Redis
+`docker-compose.yml` now includes an `init` service that can auto-install the panel on first boot.
+
+The shortest deployment path is:
 
 ```bash
-docker compose up -d mysql redis
+docker compose up -d
 ```
+
+This one command will:
+
+- start `mysql`
+- start `redis`
+- run the `init` container once
+- auto-install the panel if `.env` does not exist yet
+- start `app`, `nginx`, `queue`, and `scheduler`
 
 Default database values in `docker-compose.yml` are:
 
@@ -97,34 +107,42 @@ Default database values in `docker-compose.yml` are:
 - `DB_USERNAME=v2board`
 - `DB_PASSWORD=v2board`
 
-#### Step 2: run the installer once
+The default auto-install admin email is:
+
+- `admin@example.com`
+
+For a real deployment, you should change that before first boot by creating an env file:
 
 ```bash
-docker compose --profile tools run --rm installer
+cp docker/.env.docker.example .env.docker
 ```
 
-The installer is interactive. It will:
-
-- create `.env`
-- import `database/install.sql`
-- create the initial admin account
-
-When the installer asks for database information, use the compose defaults above unless you changed them.
-
-#### Step 3: start the full service stack
+Then edit at least:
 
 ```bash
-docker compose up -d
+V2BOARD_ADMIN_EMAIL=you@example.com
 ```
 
-This starts:
+And deploy with:
 
-- `app`
-- `nginx`
-- `queue`
-- `scheduler`
-- `mysql`
-- `redis`
+```bash
+docker compose --env-file .env.docker up -d
+```
+
+### 4. How to get the generated admin password
+
+The one-click install still uses the project's original installer, so the admin password is generated automatically.
+
+After first startup, read it from the init logs:
+
+```bash
+docker compose logs init
+```
+
+You will see output similar to:
+
+- 管理员邮箱：...
+- 管理员密码：...
 
 After startup, open:
 
@@ -132,7 +150,7 @@ After startup, open:
 
 If you changed the port, use your custom port instead.
 
-### 4. One-click update / restart
+### 5. One-click update / restart
 
 After the first install, update and restart with:
 
@@ -140,7 +158,7 @@ After the first install, update and restart with:
 docker compose pull && docker compose up -d
 ```
 
-### 5. Persistent runtime data
+### 6. Persistent runtime data
 
 Runtime-generated data is stored in Docker volumes, including:
 
@@ -152,7 +170,7 @@ Runtime-generated data is stored in Docker volumes, including:
 
 That means container recreation will not wipe your panel configuration by default.
 
-### 6. Custom image tags or custom port
+### 7. Custom image tags or custom port
 
 If you want to pin a specific image tag or change the HTTP port, create a compose env file:
 
@@ -177,7 +195,7 @@ docker compose --env-file .env.docker up -d
 
 If you want to lock deployment to a specific build, replace `latest` with a `sha-...` tag.
 
-### 7. Common operations
+### 8. Common operations
 
 #### View running containers
 
@@ -203,7 +221,7 @@ docker compose restart
 docker compose down
 ```
 
-### 8. Reinstall from scratch
+### 9. Reinstall from scratch
 
 Because installation imports `database/install.sql` directly, a clean reinstall should use fresh Docker volumes. If you really want a clean reset, remove the compose volumes and run the install process again.
 
