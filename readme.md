@@ -46,9 +46,9 @@ Thanks to the open source project license provided by [Jetbrains](https://www.je
 ## Community
 🔔Telegram Group: [@unofficialV2board](https://t.me/unofficialV2board)  
 
-## Docker Quick Start
+## Docker Deployment Guide
 
-This repository now includes a Docker-based deployment layout with separate services for:
+This repository includes a ready-to-run Docker deployment layout with separate services for:
 
 - nginx
 - php-fpm app
@@ -57,13 +57,7 @@ This repository now includes a Docker-based deployment layout with separate serv
 - MySQL
 - Redis
 
-`docker-compose.yml` now defaults to the published GHCR images, so you do **not** need to build locally to deploy.
-
-### 1. One-click pull
-
-```bash
-docker compose pull
-```
+`docker-compose.yml` defaults to the published GHCR images, so you do **not** need to build locally.
 
 Published images:
 
@@ -72,15 +66,30 @@ Published images:
 
 Each successful `main` build also publishes a commit-specific `sha-...` tag.
 
-### 2. First deployment
+### 1. Requirements
 
-Start MySQL and Redis first:
+Make sure the target machine already has:
+
+- Docker
+- Docker Compose plugin (`docker compose`)
+
+### 2. One-click pull
+
+Pull the latest published images:
+
+```bash
+docker compose pull
+```
+
+### 3. First deployment
+
+#### Step 1: start the database and Redis
 
 ```bash
 docker compose up -d mysql redis
 ```
 
-Default database credentials used by `docker-compose.yml` are:
+Default database values in `docker-compose.yml` are:
 
 - `DB_HOST=mysql`
 - `DB_PORT=3306`
@@ -88,31 +97,52 @@ Default database credentials used by `docker-compose.yml` are:
 - `DB_USERNAME=v2board`
 - `DB_PASSWORD=v2board`
 
-Run the installer once:
+#### Step 2: run the installer once
 
 ```bash
 docker compose --profile tools run --rm installer
 ```
 
-The installer is interactive. It will create `.env`, import `database/install.sql`, and create the initial admin account.
+The installer is interactive. It will:
 
-Then start the full stack:
+- create `.env`
+- import `database/install.sql`
+- create the initial admin account
+
+When the installer asks for database information, use the compose defaults above unless you changed them.
+
+#### Step 3: start the full service stack
 
 ```bash
 docker compose up -d
 ```
 
-### 3. One-click update / restart
+This starts:
 
-After the first install, use the following command to pull the latest GHCR images and restart everything:
+- `app`
+- `nginx`
+- `queue`
+- `scheduler`
+- `mysql`
+- `redis`
+
+After startup, open:
+
+- `http://<your-server-ip>:8080`
+
+If you changed the port, use your custom port instead.
+
+### 4. One-click update / restart
+
+After the first install, update and restart with:
 
 ```bash
 docker compose pull && docker compose up -d
 ```
 
-### 4. Persistent runtime data
+### 5. Persistent runtime data
 
-Runtime-generated files are persisted outside the image in the Docker runtime volume, including:
+Runtime-generated data is stored in Docker volumes, including:
 
 - `.env`
 - `config/v2board.php`
@@ -120,15 +150,17 @@ Runtime-generated files are persisted outside the image in the Docker runtime vo
 - `storage/`
 - `bootstrap/cache/`
 
-### 5. Custom image tags or port
+That means container recreation will not wipe your panel configuration by default.
 
-The site is exposed on port `8080` by default. You can override the default image tags or port with a compose env file:
+### 6. Custom image tags or custom port
+
+If you want to pin a specific image tag or change the HTTP port, create a compose env file:
 
 ```bash
 cp docker/.env.docker.example .env.docker
 ```
 
-Example values:
+Example:
 
 ```bash
 V2BOARD_HTTP_PORT=8080
@@ -136,16 +168,44 @@ V2BOARD_APP_IMAGE=ghcr.io/youshi01/v2board2026-app:latest
 V2BOARD_NGINX_IMAGE=ghcr.io/youshi01/v2board2026-nginx:latest
 ```
 
-Then run compose with that file:
+Then use it like this:
 
 ```bash
 docker compose --env-file .env.docker pull
 docker compose --env-file .env.docker up -d
 ```
 
-### 6. Reinstall from scratch
+If you want to lock deployment to a specific build, replace `latest` with a `sha-...` tag.
 
-Because installation imports `database/install.sql` directly, a clean reinstall should use fresh Docker volumes.
+### 7. Common operations
+
+#### View running containers
+
+```bash
+docker compose ps
+```
+
+#### View logs
+
+```bash
+docker compose logs -f
+```
+
+#### Restart services
+
+```bash
+docker compose restart
+```
+
+#### Stop services
+
+```bash
+docker compose down
+```
+
+### 8. Reinstall from scratch
+
+Because installation imports `database/install.sql` directly, a clean reinstall should use fresh Docker volumes. If you really want a clean reset, remove the compose volumes and run the install process again.
 
 ## How to Feedback
 Follow the template in the issue to submit your question correctly, and we will have someone follow up with you.
