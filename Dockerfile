@@ -1,14 +1,3 @@
-FROM composer:2 AS vendor
-
-WORKDIR /var/www/html
-COPY . .
-ENV COMPOSER_ALLOW_SUPERUSER=1
-RUN composer install \
-    --no-dev \
-    --no-interaction \
-    --prefer-dist \
-    --optimize-autoloader
-
 FROM php:8.2-fpm-bookworm AS app
 
 RUN apt-get update \
@@ -34,8 +23,16 @@ RUN apt-get update \
     && docker-php-ext-enable redis \
     && rm -rf /tmp/pear /var/lib/apt/lists/*
 
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+
 WORKDIR /var/www/html
-COPY --from=vendor /var/www/html /var/www/html
+COPY . .
+ENV COMPOSER_ALLOW_SUPERUSER=1
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
 COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-v2board.ini
 COPY docker/entrypoint.sh /usr/local/bin/v2board-entrypoint
 
