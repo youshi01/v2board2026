@@ -1,0 +1,17 @@
+.git
+.gitignore
+.idea
+node_modules
+vendor
+.env
+.env.backup
+composer.phar
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*
+config/v2board.php
+config/theme/*.php
+Dockerfile*
+docker-compose*.yml

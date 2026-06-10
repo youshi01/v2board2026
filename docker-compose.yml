@@ -1,0 +1,111 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+    image: v2board-app:local
+    restart: unless-stopped
+    command: ["php-fpm", "-F"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - v2board_runtime:/runtime
+
+  queue:
+    image: v2board-app:local
+    restart: unless-stopped
+    command: ["horizon"]
+    depends_on:
+      app:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - v2board_runtime:/runtime
+
+  scheduler:
+    image: v2board-app:local
+    restart: unless-stopped
+    command: ["scheduler"]
+    depends_on:
+      app:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - v2board_runtime:/runtime
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: nginx
+    image: v2board-nginx:local
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+    ports:
+      - "${V2BOARD_HTTP_PORT:-8080}:80"
+    volumes:
+      - v2board_runtime:/runtime:ro
+
+  installer:
+    image: v2board-app:local
+    profiles: ["tools"]
+    command: ["install"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+    restart: "no"
+    volumes:
+      - v2board_runtime:/runtime
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-v2board}
+      MYSQL_USER: ${MYSQL_USER:-v2board}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-v2board}
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - redis_data:/data
+
+volumes:
+  v2board_runtime:
+  mysql_data:
+  redis_data:
